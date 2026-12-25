@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "Rider": {
+      "title": "Rider",
+      "description": "Delivery rider registration, availability, WhatsApp contact, and live GPS location for MOJ Workshop & Colony.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the Google account owning this rider slot."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the rider (e.g., Rider 1, Rider 2, Rider 3)."
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "WhatsApp phone number including country code for order dispatch."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether the rider is currently available to accept deliveries."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the rider profile is actively visible to signed-in customers."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Latest live GPS latitude (-90 to 90)."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Latest live GPS longitude (-180 to 180)."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last GPS coordinate update. Clients must submit FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp. Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp. Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["ownerId", "name", "whatsapp", "available", "active", "createdAt", "updatedAt"]
+    },
+    "DeliveryOrder": {
+      "title": "DeliveryOrder",
+      "description": "Customer food order with delivery details, assigned rider, status workflow, and optional customer coordinates.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer who placed the order."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer full name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer mobile number."
+        },
+        "address": {
+          "type": "string",
+          "description": "Complete delivery address in MOJ Workshop & Colony."
+        },
+        "food": {
+          "type": "string",
+          "description": "Ordered food items and special details."
+        },
+        "total": {
+          "type": "number",
+          "description": "Order total amount in PKR (Rs)."
+        },
+        "riderId": {
+          "type": "string",
+          "description": "Document ID slug of the assigned rider (e.g., rider_1)."
+        },
+        "riderName": {
+          "type": "string",
+          "description": "Display name of the assigned rider."
+        },
+        "riderOwnerId": {
+          "type": "string",
+          "description": "Denormalized Firebase Auth UID of the assigned rider when registered."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New Order", "Accepted", "On the Way", "Delivered", "Cancelled"],
+          "description": "Current fulfillment status of the delivery order."
+        },
+        "customerLat": {
+          "type": "number",
+          "description": "Optional customer drop-off latitude (-90 to 90)."
+        },
+        "customerLng": {
+          "type": "number",
+          "description": "Optional customer drop-off longitude (-180 to 180)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp. Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp. Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "customerId",
+        "customerName",
+        "phone",
+        "address",
+        "food",
+        "total",
+        "riderId",
+        "riderName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/riders/{riderId}": {
+      "schema": { "$ref": "#/entities/Rider" },
+      "description": "Registered delivery riders and their live GPS telemetry."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/DeliveryOrder" },
+      "description": "Customer food delivery orders scoped to customerId and assigned riderOwnerId."
+    }
+  }
+}

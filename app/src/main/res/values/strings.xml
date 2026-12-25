@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">MOJ Delivery</string>
+    <string name="shop_name">MOJ Workshop &amp; Colony</string>
+    <string name="shop_tagline">Fresh local food, dispatched straight to your door</string>
+    <string name="nav_order">Order</string>
+    <string name="nav_orders">Orders</string>
+    <string name="nav_rider">Rider</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="place_order">Place Order</string>
+    <string name="start_live_location">Start Live Location</string>
+    <string name="stop_live_location">Stop Live Location</string>
+    <string name="register_rider">Save Rider Profile</string>
+    <string name="live_tracking_title">Live Delivery Tracking</string>
+    <string name="rider_dashboard_title">Rider Dashboard</string>
+    <string name="open_in_maps">Open in Maps</string>
+    <string name="whatsapp_rider">WhatsApp</string>
+    <string name="call_customer">Call</string>
+    <string name="empty_orders_title">No orders yet</string>
+    <string name="empty_orders_subtitle">Place your first order from MOJ Workshop &amp; Colony to track your rider live.</string>
+    <string name="empty_rider_orders_title">No deliveries assigned</string>
+    <string name="empty_rider_orders_subtitle">Keep your rider profile active and GPS sharing ready to receive incoming orders.</string>
+</resources>

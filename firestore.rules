@@ -1,0 +1,156 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLat(val) {
+      return (val is int || val is float) && val >= -90.0 && val <= 90.0;
+    }
+
+    function isValidLng(val) {
+      return (val is int || val is float) && val >= -180.0 && val <= 180.0;
+    }
+
+    function isValidTimestampBound(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Rider Validation Blueprint ---
+    function isValidRider(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+             data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 20 &&
+             data.whatsapp.matches('^[+]?[0-9\\s\\-]+$') &&
+             data.available is bool &&
+             data.active is bool &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt) &&
+             (!('latitude' in data) || isValidLat(data.latitude)) &&
+             (!('longitude' in data) || isValidLng(data.longitude)) &&
+             (!('lastUpdated' in data) || isValidTimestampBound(data.lastUpdated));
+    }
+
+    // --- Order Validation Blueprint ---
+    function isValidOrderStatus(status) {
+      return status in ['New Order', 'Accepted', 'On the Way', 'Delivered', 'Cancelled'];
+    }
+
+    function isValidRiderStatusTransition(fromStatus, toStatus) {
+      return (fromStatus == 'New Order' && toStatus in ['Accepted', 'On the Way', 'Delivered']) ||
+             (fromStatus == 'Accepted' && toStatus in ['On the Way', 'Delivered']) ||
+             (fromStatus == 'On the Way' && toStatus == 'Delivered');
+    }
+
+    function isValidOrder(data) {
+      return data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+             data.address is string && data.address.size() >= 3 && data.address.size() <= 240 &&
+             data.food is string && data.food.size() >= 2 && data.food.size() <= 400 &&
+             (data.total is int || data.total is float) && data.total >= 0 && data.total <= 1000000 &&
+             isValidId(data.riderId) &&
+             data.riderName is string && data.riderName.size() >= 1 && data.riderName.size() <= 50 &&
+             isValidOrderStatus(data.status) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt) &&
+             (!('riderOwnerId' in data) || (data.riderOwnerId is string && data.riderOwnerId.size() >= 1 && data.riderOwnerId.size() <= 128)) &&
+             (!('customerLat' in data) || isValidLat(data.customerLat)) &&
+             (!('customerLng' in data) || isValidLng(data.customerLng));
+    }
+
+    // --- /riders/{riderId} ---
+    match /riders/{riderId} {
+      // Signed-in users can read active riders for ordering & live GPS tracking; owners can always read their own slot.
+      allow get: if isSignedIn() && isValidId(riderId) &&
+                    (existing().ownerId == request.auth.uid || existing().active == true);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.ownerId == request.auth.uid || resource.data.active == true);
+
+      allow create: if isSignedIn() &&
+                       isValidId(riderId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['ownerId', 'name', 'whatsapp', 'available', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'name', 'whatsapp', 'available', 'active', 'latitude', 'longitude', 'lastUpdated', 'createdAt', 'updatedAt']) &&
+                       isValidRider(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(riderId) &&
+                       isValidRider(incoming()) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'available', 'active', 'latitude', 'longitude', 'lastUpdated', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(riderId) &&
+                       existing().ownerId == request.auth.uid;
+    }
+
+    // --- /orders/{orderId} ---
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) &&
+                    (existing().customerId == request.auth.uid ||
+                     ('riderOwnerId' in existing() && existing().riderOwnerId == request.auth.uid));
+
+      allow list: if isSignedIn() &&
+                     (resource.data.customerId == request.auth.uid ||
+                      resource.data.riderOwnerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().customerId == request.auth.uid &&
+                       incoming().status == 'New Order' &&
+                       incoming().keys().hasAll(['customerId', 'customerName', 'phone', 'address', 'food', 'total', 'riderId', 'riderName', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['customerId', 'customerName', 'phone', 'address', 'food', 'total', 'riderId', 'riderName', 'riderOwnerId', 'status', 'customerLat', 'customerLng', 'createdAt', 'updatedAt']) &&
+                       isValidOrder(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       existing().status != 'Delivered' &&
+                       existing().status != 'Cancelled' &&
+                       incoming().customerId == existing().customerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Assigned rider updates fulfillment status
+                         ('riderOwnerId' in existing() &&
+                          existing().riderOwnerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                          isValidRiderStatusTransition(existing().status, incoming().status))
+                         ||
+                         // Action 2: Customer cancels their own unaccepted order
+                         (existing().customerId == request.auth.uid &&
+                          existing().status == 'New Order' &&
+                          incoming().status == 'Cancelled' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       existing().customerId == request.auth.uid &&
+                       existing().status == 'New Order';
+    }
+  }
+}

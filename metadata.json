@@ -1,0 +1,6 @@
+{
+  "name": "MOJ Delivery",
+  "description": "Local food ordering, WhatsApp rider dispatch, and live GPS delivery tracking for MOJ Workshop & Colony.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
